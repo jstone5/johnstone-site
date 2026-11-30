@@ -143,7 +143,7 @@ export function StartOverlay() {
               animate={{ y: 0, opacity: 1 }}
               transition={{ delay: 0.2 }}
             >
-              JohnStone.blog
+              John.here
             </motion.h1>
 
             <motion.p

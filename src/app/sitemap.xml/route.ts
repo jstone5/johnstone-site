@@ -1,7 +1,8 @@
 import { getPosts } from "@/lib/substack";
+import { site } from "@/content/site";
 
 export async function GET() {
-  const baseUrl = "https://johnstone.blog";
+  const baseUrl = site.url;
 
   const posts = await getPosts();
 

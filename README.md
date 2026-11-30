@@ -2,7 +2,7 @@
 
 A personal portfolio site built as an interactive retro video game. Visitors scroll through a level-based journey, earn XP, unlock achievements, and explore a 2D Mario-style book platformer embedded in the hero section.
 
-**Live:** [johnstone.blog](https://johnstone.blog)
+**Live:** [john.here](https://john.here) (formerly johnstone.blog, which now redirects here)
 **Stack:** Next.js 16 / React 19 / TypeScript / Tailwind 4 / Framer Motion
 
 ## Quick Start
@@ -409,11 +409,9 @@ All animations respect `prefers-reduced-motion`.
 
 ## Deployment
 
-Deployed on **Vercel** (Hobby plan) at [johnstone.blog](https://johnstone.blog). Both the landing page and game page fetch Substack RSS at build time with ISR (revalidate: 3600s).
+Deployed on **Vercel** (Hobby plan) at [john.here](https://john.here). The old domains `johnstone.blog` and `www.johnstone.blog` (and `www.john.here`) are configured in Vercel as 308 redirects to `john.here`, preserving the path. The canonical URL lives in `site.url` in `src/content/site.ts`. Both the landing page and game page fetch Substack RSS at build time with ISR (revalidate: 3600s).
 
-**GitHub repos:**
-- `jstone5/johnstone-site` — Primary source
-- `troveapp-ai/johnstone-site` — Vercel-connected clone
+**GitHub:** `jstone5/johnstone-site` (remote `origin`). Deploys are manual via the Vercel CLI, not on push.
 
 ```bash
 npm run build                            # Production build
