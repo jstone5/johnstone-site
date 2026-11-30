@@ -1,5 +1,6 @@
 export const site = {
   name: "John Stone",
+  url: "https://john.here",
   tagline: "A portfolio of thoughts",
   description:
     "A pixel-modern personal site featuring a scroll-driven Level Journey, selected work, and writing synced from Substack.",
