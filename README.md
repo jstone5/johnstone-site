@@ -2,6 +2,7 @@
 
 A personal portfolio site built as an interactive retro video game. Visitors scroll through a level-based journey, earn XP, unlock achievements, and explore a 2D Mario-style book platformer embedded in the hero section.
 
+**Live:** [johnstone.blog](https://johnstone.blog)
 **Stack:** Next.js 16 / React 19 / TypeScript / Tailwind 4 / Framer Motion
 
 ## Quick Start
@@ -13,7 +14,12 @@ npm run dev        # http://localhost:3000
 
 ## Architecture Overview
 
-The site is structured as a **scroll-driven "Level Journey"** where each major section (spawn, about, writing, links, subscribe) is a full-screen level. An XP system, achievement system, and real-time sky theming give the experience a persistent RPG feel.
+The site has a **dual-page architecture**:
+
+- **Landing page** (`/`) — A clean, minimalist professional page with an accordion layout (About, Writing, Connect). Light theme, Space Grotesk font, no game UI. Includes a "Play the game" CTA button.
+- **Game site** (`/game`, `/writing`, `/writing/[slug]`) — The full gamified RPG experience with a scroll-driven "Level Journey," XP system, achievements, real-time sky theming, and a 2D book platformer.
+
+The game site uses a Next.js `(game)` route group with its own layout that applies the dark theme (`.game-theme .scanlines .noise`), providers, navigation, and footer.
 
 ### Key Systems
 
@@ -34,22 +40,27 @@ The site is structured as a **scroll-driven "Level Journey"** where each major s
 ```
 src/
 ├── app/                          # Next.js App Router
-│   ├── layout.tsx                # Root layout, providers, fonts
-│   ├── page.tsx                  # Home (fetches Substack, renders LevelJourney)
+│   ├── layout.tsx                # Root layout (fonts + analytics only)
+│   ├── page.tsx                  # Landing page (fetches Substack, renders LandingContent)
 │   ├── globals.css               # CSS variables, animations, Tailwind config
-│   ├── writing/                  # Blog pages (archive + [slug])
+│   ├── (game)/                   # Route group for gamified experience
+│   │   ├── layout.tsx            # Game layout (Providers, Nav, Footer, game-theme)
+│   │   ├── game/page.tsx         # Game home (LevelJourney)
+│   │   └── writing/              # Blog pages (archive + [slug])
 │   ├── robots.txt/route.ts       # Dynamic robots.txt
 │   └── sitemap.xml/route.ts      # Dynamic sitemap
 │
 ├── components/
+│   ├── landing/
+│   │   └── LandingContent.tsx    # Landing page accordion component
 │   ├── pixel-art/                # Visual components for the hero scene
-│   │   ├── ImmersiveHeroSceneWithGame.tsx   # THE MAIN GAME COMPONENT
+│   │   ├── ImmersiveHeroSceneWithGame.tsx   # THE MAIN GAME COMPONENT (~960 lines)
 │   │   ├── CelestialBody.tsx     # Scroll-detaching sun/moon
 │   │   ├── Companion.tsx         # Floating companion character
 │   │   └── ...
 │   ├── game/                     # Shared game UI components
 │   │   ├── BookModal.tsx         # Book detail popup on click
-│   │   ├── MobileControls.tsx    # Touch controls + keyboard hint
+│   │   ├── MobileControls.tsx    # Touch/mouse controls + keyboard hint
 │   │   ├── BookPlatformer.tsx    # Legacy SVG-based game (not active)
 │   │   └── ...
 │   ├── levels/                   # Level section components
@@ -59,7 +70,7 @@ src/
 │   │   ├── LinksLevel.tsx
 │   │   └── SubscribeLevel.tsx
 │   ├── LevelJourney.tsx          # Main orchestrator (scroll, keyboard, transitions)
-│   ├── WorldMap.tsx              # Side navigation sidebar
+│   ├── WorldMap.tsx              # Desktop-only side navigation sidebar
 │   ├── StartOverlay.tsx          # Full-screen overlay on first visit
 │   ├── XPBar.tsx                 # XP progress bar
 │   ├── AchievementToast.tsx      # Achievement notification popup
@@ -84,7 +95,7 @@ src/
 │   │   ├── physics.ts            # Constants: gravity, jump force, speeds
 │   │   ├── types.ts              # TypeScript interfaces for game entities
 │   │   ├── collision.ts          # AABB collision detection
-│   │   └── books.ts              # 27 books with ISBNs + platform generation
+│   │   └── books.ts              # 27 books with ISBNs, spine colors, platform generation
 │   ├── achievements.ts           # Achievement definitions + localStorage helpers
 │   ├── sounds.ts                 # SoundManager class (Web Audio API)
 │   ├── substack.ts               # RSS feed parser + Zod validation
@@ -98,16 +109,16 @@ src/
 
 ## Book Platformer Game
 
-The flagship feature: a 2D side-scrolling platformer where the player walks across 27 books from a personal reading list, rendered as platforms.
+The flagship feature: a 2D side-scrolling platformer where the player walks across 27 books from a personal reading list, rendered as platforms. Includes floating collectible coins, a wooden signpost ("Books that shaped my thinking"), and an RPG-style character with dual-mode sprite.
 
 ### Files
 
-- **`src/components/pixel-art/ImmersiveHeroSceneWithGame.tsx`** — All game logic, rendering, and physics (~770 lines)
+- **`src/components/pixel-art/ImmersiveHeroSceneWithGame.tsx`** — All game logic, rendering, and physics (~960 lines)
 - **`src/components/levels/SpawnLevel.tsx`** — Hosts the game, manages text panel sliding
-- **`src/hooks/useGameInput.ts`** — Unified keyboard/touch input
+- **`src/hooks/useGameInput.ts`** — Unified keyboard/touch/mouse input
 - **`src/hooks/useGameLoop.ts`** — 60fps `requestAnimationFrame` loop
 - **`src/hooks/useBookCovers.ts`** — Builds Open Library cover URLs from ISBNs
-- **`src/lib/game/books.ts`** — Book data (titles, authors, ISBNs)
+- **`src/lib/game/books.ts`** — Book data (titles, authors, ISBNs, spine colors)
 
 ### Physics Constants
 
@@ -168,11 +179,12 @@ The game runs at 60fps without causing React re-renders every frame:
 - **`playerElementRef`** — Player positioned via direct `style.left`/`style.top` updates.
 - **`bgParallaxRef`** — Background buildings parallax at 3% of camera offset.
 - **`cameraXRef`** — Camera position stored as a ref, never as React state.
-- **`playerVisuals` state** — Only triggers React re-render when `walkFrame`, `facingRight`, or `grounded` changes (~10fps vs 60fps).
+- **`playerVisuals` state** — Only triggers React re-render when `walkFrame`, `facingRight`, `grounded`, or `isMoving` changes (~10fps vs 60fps).
 
 Sub-components use `React.memo`:
-- **`CharacterSprite`** — Pure SVG pixel art sprite, re-renders only on walk frame change.
+- **`CharacterSprite`** — Dual-mode SVG pixel art: front-facing idle (two eyes, arms at sides, cape edges visible) and side-profile walking (cape flowing, arm swinging, single eye, cap with tail). Uses `isMoving` flag to switch between modes.
 - **`BookPlatformVisual`** — Static once placed; `memo` prevents re-render during gameplay.
+- **`CoinVisual`** — Golden coin with CSS `coin-bob` animation, hidden once collected.
 - **`StarsLayer`** — Uses CSS `@keyframes twinkle` instead of Framer Motion.
 - **`BackgroundLayer`** — Fully static, renders once.
 
@@ -193,6 +205,10 @@ A flagpole is placed 200px past the last book. When the player reaches it:
 3. The flag animates from bottom to top of the pole
 4. Achievement toast notification appears
 
+### Coins
+
+4 floating coins are placed at interesting gameplay locations (section gaps, staircase peaks, pyramid top). Collecting a coin plays a `coinCollect` sound and awards 20 XP. Collected coins are tracked in component state and disappear with a CSS bob animation.
+
 ---
 
 ## Level Journey
@@ -207,7 +223,7 @@ The scroll-driven navigation system that ties the site together.
 2. When a section becomes 50%+ visible, it becomes the "active" level
 3. Keyboard shortcuts: Arrow keys, j/k (vim), Page Up/Down, Home/End, 1-5 for direct jump
 4. Level transitions trigger a brief CRT-style overlay (`TransitionOverlay`)
-5. The `WorldMap` sidebar shows all levels with the active one highlighted
+5. The `WorldMap` desktop sidebar shows all levels with the active one highlighted (hidden on mobile — mobile users navigate by scrolling)
 
 ### Levels
 
@@ -230,6 +246,7 @@ The scroll-driven navigation system that ties the site together.
 | Action | XP |
 |--------|----|
 | Visit a level | 15 |
+| Collect a coin | 20 |
 | First visit to site | 25 |
 | Read a blog post | 50 |
 | Unlock achievement | 75 |
@@ -308,8 +325,9 @@ Programmatic 8-bit sounds generated via the Web Audio API — no audio files.
 | `achievement` | Unlock an achievement (4-note fanfare) |
 | `typing` | Typewriter text effect |
 | `xpGain` | XP awarded |
+| `coinCollect` | Collect a coin in the platformer |
 
-Disabled by default. User enables via `SoundToggle`. Cooldowns prevent rapid stacking.
+Disabled by default. User enables via `SoundToggle`. Cooldowns prevent rapid stacking (200ms for coins, 50-150ms for others).
 
 ---
 
@@ -352,11 +370,14 @@ CSS-first configuration in `globals.css` — no `tailwind.config.ts`. Custom tok
 ### Animations
 
 Key custom keyframes in `globals.css`:
-- `twinkle` — Star opacity pulsing (CSS, not Framer Motion)
 - `crt-flicker` — CRT screen effect
 - `pixel-wipe` — Level transition effect
 - `glow-pulse` — UI glow animation
 - `card-shine` — Card hover shimmer
+- `coin-bob` — Floating coin vertical bob
+- `nudge-flow` — Nudge arrow pulsing animation
+- `game-cta-pulse` / `game-cta-shimmer` — "Play the game" button effects on landing page
+- `slide-up-fade` — Toast/notification entry animation
 
 All animations respect `prefers-reduced-motion`.
 
@@ -368,11 +389,13 @@ All animations respect `prefers-reduced-motion`.
 |-----|-------|
 | `johnstone-xp` | `{totalXP: number}` |
 | `johnstone-xp-grants` | `string[]` (dedup reasons) |
+| `johnstone-xp-granted-levels` | `string[]` (level-specific XP grants) |
 | `johnstone_achievements` | `string[]` (unlocked IDs) |
 | `johnstone_visited_levels` | `string[]` (level IDs) |
 | `johnstone_visited_posts` | `string[]` (post slugs) |
 | `johnstone_intro_seen` | `"1"` |
 | `johnstone_sound_enabled` | `"true"` / `"false"` |
+| `johnstone-secrets` | `string[]` (discovered easter eggs) |
 
 ---
 
@@ -386,11 +409,16 @@ All animations respect `prefers-reduced-motion`.
 
 ## Deployment
 
-Deployed on Vercel. The `page.tsx` server component fetches Substack RSS at build time with ISR (revalidate: 3600s).
+Deployed on **Vercel** (Hobby plan) at [johnstone.blog](https://johnstone.blog). Both the landing page and game page fetch Substack RSS at build time with ISR (revalidate: 3600s).
+
+**GitHub repos:**
+- `jstone5/johnstone-site` — Primary source
+- `troveapp-ai/johnstone-site` — Vercel-connected clone
 
 ```bash
-npm run build     # Production build
-npm run start     # Start production server
-npm run lint      # ESLint
-npx tsc --noEmit  # Type check
+npm run build                            # Production build
+npm run start                            # Start production server
+npm run lint                             # ESLint
+npx tsc --noEmit                         # Type check
+npx vercel@50.13.2 deploy --prod --yes   # Deploy to production
 ```
